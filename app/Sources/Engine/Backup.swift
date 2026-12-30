@@ -81,7 +81,7 @@ final class Backup {
     /// When the app opens: a copy recorded as running was cut off (Mac shut down, app force-quit).
     func recover() { if state.kind == .running { note(.failed, last: state.last, problem: t("Copie interrompue.")) } }
 
-    // MARK: disques
+    // MARK: disks
 
     static func volumes() -> [(id: String, name: String, path: String)] {
         let keys: [URLResourceKey] = [.volumeUUIDStringKey, .volumeNameKey, .volumeIsInternalKey, .volumeIsReadOnlyKey, .volumeIsLocalKey]
@@ -122,7 +122,7 @@ final class Backup {
         try FileManager.default.contentsOfDirectory(atPath: root).filter { Self.date($0) != nil }.sorted()
     }
 
-    // MARK: copie
+    // MARK: copy
 
     @discardableResult
     func run(force: Bool = false) -> Outcome {
@@ -215,7 +215,7 @@ final class Backup {
         process?.terminate()
     }
 
-    // MARK: tri
+    // MARK: sorting
 
     /// Keeps everything for 30 days, then the latest of each week. Beyond 90% of the disk, removes the oldest ones.
     func prune(_ root: String) {

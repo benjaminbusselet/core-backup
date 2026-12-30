@@ -174,7 +174,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
         window?.makeKeyAndOrderFront(nil)
     }
 
-    // MARK: outils
+    // MARK: tools
 
     func text(_ date: Date) -> String {
         let f = DateFormatter()

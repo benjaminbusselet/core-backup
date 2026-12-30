@@ -18,7 +18,7 @@ for (index, alpha) in [0.3, 0.55].enumerated() {
     let inset = CGFloat(130 - index * 55)
     NSBezierPath(roundedRect: NSRect(x: 215 + inset, y: 640 - CGFloat(index) * 75, width: 594 - inset * 2, height: 130), xRadius: 40, yRadius: 40).fill()
 }
-// Disque externe
+// External disk
 let shadow = NSShadow()
 shadow.shadowColor = NSColor.black.withAlphaComponent(0.35)
 shadow.shadowBlurRadius = 40
