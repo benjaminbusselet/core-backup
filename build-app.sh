@@ -1,5 +1,5 @@
 #!/bin/bash
-# Construit build/core-backup.app, ou /Applications/Core-Backup.app avec --install. Demande Xcode (les macros de SwiftUI ne sont pas dans les seuls outils en ligne de commande).
+# Builds build/core-backup.app, or /Applications/Core-Backup.app with --install. Needs Xcode (SwiftUI macros are not in the command line tools alone).
 set -eu
 
 ROOT="$(cd "$(dirname "$0")" && pwd -P)"
@@ -12,13 +12,13 @@ VERSION="$(cat "$ROOT/VERSION")"
 ID="io.github.benjaminbusselet.core-backup"
 SOURCES=("$ROOT"/app/Sources/*/*.swift)
 
-# Tout est préparé à part : une erreur de compilation laisse l'app précédente en place
+# Everything is prepared apart: a compilation error leaves the previous app in place
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 NEW="$TMP/core-backup.app"
 mkdir -p "$NEW/Contents/MacOS" "$NEW/Contents/Resources" "$(dirname "$APP")"
 
-# App universelle (puce Apple et Intel) : une compilation par architecture, réunies par lipo
+# Universal app (Apple chip and Intel): one build per architecture, joined by lipo
 JOBS=()
 for ARCH in arm64 x86_64; do
     swiftc -O -swift-version 5 -parse-as-library -target "$ARCH-apple-macos13.0" "${SOURCES[@]}" -o "$TMP/$ARCH" &
@@ -27,7 +27,7 @@ done
 for JOB in "${JOBS[@]}"; do wait "$JOB"; done
 lipo -create "$TMP/arm64" "$TMP/x86_64" -output "$NEW/Contents/MacOS/core-backup"
 
-# Icône : dessinée par app/icon.swift, déclinée dans toutes les tailles
+# Icon: drawn by app/icon.swift, made in every size
 swiftc -swift-version 5 "$ROOT/app/icon.swift" -o "$TMP/icon"
 mkdir "$TMP/AppIcon.iconset"
 "$TMP/icon" "$TMP/icon.png"
@@ -50,7 +50,7 @@ text CFBundleVersion "$VERSION"
 text LSMinimumSystemVersion 13.0
 text CFBundleDevelopmentRegion fr
 plutil -insert CFBundleLocalizations -json '["fr","en"]' "$PLIST"
-# Phrase affichée par macOS quand il demande l'accès à un dossier
+# Sentence shown by macOS when it asks for access to a folder
 usage() {
     mkdir -p "$NEW/Contents/Resources/$1.lproj"
     for KEY in Documents Desktop Downloads; do echo "NS${KEY}FolderUsageDescription = \"$2\";"; done >"$NEW/Contents/Resources/$1.lproj/InfoPlist.strings"
@@ -62,7 +62,7 @@ for KEY in NSDocumentsFolder NSDesktopFolder NSDownloadsFolder NSRemovableVolume
 plutil -insert LSUIElement -bool true "$PLIST"
 plutil -insert NSHighResolutionCapable -bool true "$PLIST"
 
-# Signature avec un certificat local stable (celui de Core-Eraser par défaut), sinon signature ad hoc
+# Signed with a stable local certificate (Core-Eraser's by default), otherwise ad hoc
 IDENTITY="${SIGN_IDENTITY:-core-eraser local signing}"
 if security find-certificate -c "$IDENTITY" >/dev/null 2>&1; then
     codesign --force --sign "$IDENTITY" --identifier "$ID" "$NEW"
@@ -72,7 +72,7 @@ else
     codesign --force --sign - "$NEW"
 fi
 codesign --verify --strict "$NEW"
-# Ne remplace qu'une version de cette app, jamais une autre du même nom
+# Only replaces a version of this app, never another one with the same name
 if [ -e "$APP" ] && [ "$(plutil -extract CFBundleIdentifier raw "$APP/Contents/Info.plist" 2>/dev/null)" != "$ID" ]; then
     echo "Error: $APP is another app, nothing replaced." >&2
     exit 1

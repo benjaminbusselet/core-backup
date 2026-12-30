@@ -1,4 +1,4 @@
-// Icône de la barre des menus : lance les copies, montre leur état et prévient à la fin.
+// Menu bar icon: starts copies, shows their state and notifies at the end.
 import AppKit
 import ServiceManagement
 import SwiftUI
@@ -7,7 +7,7 @@ import UserNotifications
 @main
 enum Main {
     static func main() {
-        // Une copie ouvre beaucoup de fichiers : limite relevée pour l'app et pour rsync
+        // A copy opens many files: limit raised for the app and for rsync
         var limit = rlimit(rlim_cur: 10240, rlim_max: 0)
         var current = rlimit()
         getrlimit(RLIMIT_NOFILE, &current)
@@ -33,7 +33,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
     lazy var frames = (0..<12).map { rotated(symbol("arrow.triangle.2.circlepath"), by: -30 * CGFloat($0)) }
 
     func applicationDidFinishLaunching(_ n: Notification) {
-        // Une seule icône : la copie déjà ouverte de l'app garde la main
+        // A single icon: the copy of the app already open stays in charge
         if NSRunningApplication.runningApplications(withBundleIdentifier: appID).count > 1 { return NSApp.terminate(nil) }
         let lang = backup.config.lang
         appLang = lang.isEmpty ? (Locale.preferredLanguages.first?.hasPrefix("fr") == true ? "fr" : "en") : lang
@@ -43,7 +43,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
         let center = UNUserNotificationCenter.current()
         center.delegate = self
         center.requestAuthorization(options: [.alert, .sound]) { _, _ in }
-        // Premier lancement : ouverture avec la session, modifiable dans les réglages
+        // First launch: opens at login, can be changed in the settings
         if !UserDefaults.standard.bool(forKey: "loginSet"), Bundle.main.bundlePath.hasPrefix("/Applications/") {
             if (try? SMAppService.mainApp.register()) != nil { UserDefaults.standard.set(true, forKey: "loginSet") }
         }
@@ -67,13 +67,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
         queue.async { [backup] in backup.run(force: force) }
     }
 
-    // MARK: état
+    // MARK: state
 
     func show(_ new: State) {
         let old = state
         state = new
         refresh()
-        // Un échec répété chaque heure n'est signalé qu'une fois
+        // A failure repeated every hour is reported only once
         if new.kind == .done, old.kind == .running {
             notify("done", t("Sauvegarde terminée"), t("Tes fichiers sont copiés sur %@.", backup.config.diskName))
         } else if new.kind == .failed, UserDefaults.standard.string(forKey: "failure") != new.problem {
@@ -113,7 +113,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
         item.button?.toolTip = summary
     }
 
-    /// Disque oublié, ou aucune sauvegarde connue : un rappel par jour au plus.
+    /// Forgotten disk, or no known backup: one reminder a day at most.
     func remind() {
         let config = backup.config
         guard !config.disk.isEmpty, !backup.isConnected, state.kind != .running else { return }

@@ -1,4 +1,4 @@
-// Fenêtre de réglages : accès, disque, ouverture de session, langue et exclusions.
+// Settings window: access, disk, login item, language and exclusions.
 import ServiceManagement
 import SwiftUI
 
@@ -75,7 +75,7 @@ struct SettingsView: View {
         .onAppear { check() }
     }
 
-    /// En arrière-plan : macOS peut poser une question et attendre la réponse. Accès donné depuis : la copie est relancée.
+    /// In the background: macOS may ask a question and wait for the answer. Access given since: the copy is started again.
     private func check() {
         DispatchQueue.global().async {
             let found = backup.blocked()

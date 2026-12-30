@@ -1,11 +1,11 @@
-// Copie du dossier personnel vers un disque externe. Chaque sauvegarde est un dossier complet et daté ;
-// les fichiers inchangés sont partagés avec la précédente (liens physiques) et ne prennent pas de place.
+// Copies the home folder to an external disk. Each backup is a complete, dated folder;
+// unchanged files are shared with the previous one (hard links) and take no space.
 import Foundation
 
 struct Config: Codable, Equatable {
-    var disk = ""               // identifiant du volume, stable même s'il change de nom
+    var disk = ""               // volume identifier, stable even if the disk is renamed
     var diskName = ""
-    var folder = "Backups"      // dossier des sauvegardes, à la racine du disque
+    var folder = "Backups"      // backup folder, at the root of the disk
     var lang = ""
 }
 
@@ -13,9 +13,9 @@ struct State: Codable, Equatable {
     enum Kind: String, Codable { case none, running, done, failed }
     var kind = Kind.none
     var date = Date.distantPast
-    var last: Date?             // dernière sauvegarde réussie
+    var last: Date?             // last successful backup
     var problem = ""
-    var blocked: [String]?      // dossiers que macOS interdit à l'app
+    var blocked: [String]?      // folders that macOS denies to the app
 }
 
 enum Outcome: Equatable { case notConnected, tooSoon, busy, done(String), failed(String) }
@@ -36,7 +36,7 @@ final class Backup {
     """
 
     let home: String, support: String
-    /// Remplaçables dans les tests.
+    /// Replaceable in tests.
     var tool = "/usr/bin/rsync"
     var now: () -> Date = Date.init
     var mount: (String) -> String? = Backup.mountPoint
@@ -53,12 +53,12 @@ final class Backup {
         if !FileManager.default.fileExists(atPath: exclusionsFile) { try? setRules(Self.defaultExclusions) }
     }
 
-    // MARK: réglages et état
+    // MARK: settings and state
 
     var exclusionsFile: String { "\(support)/exclusions.txt" }
-    /// Règles d'exclusion. Un fichier illisible arrête la copie : sans lui, tout serait copié.
+    /// Exclusion rules. An unreadable file stops the copy: without it, everything would be copied.
     func rules() throws -> String { try String(contentsOfFile: exclusionsFile, encoding: .utf8) }
-    /// Sans retour à la fin, le rsync de macOS peut mal lire la dernière règle : il est toujours ajouté.
+    /// Without a final line break, the macOS rsync may misread the last rule: it is always added.
     func setRules(_ text: String) throws { try (text.hasSuffix("\n") ? text : text + "\n").write(toFile: exclusionsFile, atomically: true, encoding: .utf8) }
     var config: Config {
         get { read("config") ?? Config() }
@@ -78,7 +78,7 @@ final class Backup {
         onChange(state)
     }
 
-    /// À l'ouverture de l'app : une copie notée « en cours » a été coupée (Mac éteint, app fermée de force).
+    /// When the app opens: a copy recorded as running was cut off (Mac shut down, app force-quit).
     func recover() { if state.kind == .running { note(.failed, last: state.last, problem: t("Copie interrompue.")) } }
 
     // MARK: disques
@@ -99,14 +99,14 @@ final class Backup {
         return used + free > 0 ? used / (used + free) : 0
     }
     var isConnected: Bool { mount(config.disk) != nil }
-    /// Dossier des sauvegardes, nil si le disque n'est pas branché.
+    /// Backup folder, nil if the disk is not connected.
     var root: String? {
         let config = config
         guard !config.folder.isEmpty, !config.folder.contains("/"), !config.folder.hasPrefix(".") else { return nil }
         return mount(config.disk).map { "\($0)/\(config.folder)" }
     }
 
-    // MARK: noms des sauvegardes
+    // MARK: backup names
 
     private static func formatter() -> DateFormatter {
         let f = DateFormatter()
@@ -117,7 +117,7 @@ final class Backup {
     static func date(_ name: String) -> Date? { name.count == 17 ? formatter().date(from: name) : nil }
     static let unfinished = ".unfinished"
 
-    /// Sauvegardes terminées, de la plus ancienne à la plus récente. Tout autre dossier est ignoré.
+    /// Finished backups, oldest first. Any other folder is ignored.
     func snapshots(_ root: String) throws -> [String] {
         try FileManager.default.contentsOfDirectory(atPath: root).filter { Self.date($0) != nil }.sorted()
     }
@@ -127,7 +127,7 @@ final class Backup {
     @discardableResult
     func run(force: Bool = false) -> Outcome {
         guard let root else { return .notConnected }
-        // Une seule copie à la fois : macOS libère ce verrou même après un arrêt brutal
+        // One copy at a time: macOS releases this lock even after a crash
         let lock = open("\(support)/lock", O_CREAT | O_RDWR | O_CLOEXEC, 0o600)
         guard lock >= 0, flock(lock, LOCK_EX | LOCK_NB) == 0 else { if lock >= 0 { close(lock) }; return .busy }
         defer { flock(lock, LOCK_UN); close(lock) }
@@ -135,7 +135,7 @@ final class Backup {
         var last = state.last
         func fail(_ problem: String) -> Outcome { note(.failed, last: last, problem: problem); return .failed(problem) }
         let files = FileManager.default
-        // Une copie sans ces dossiers semblerait complète : elle n'est pas lancée
+        // A copy without these folders would look complete: it is not started
         let blocked = blocked()
         if !blocked.isEmpty {
             let problem = t("Accès refusé : %@", blocked.joined(separator: ", "))
@@ -172,11 +172,11 @@ final class Backup {
     }
 
     static func isUnfinished(_ name: String) -> Bool {
-        // « .encours » : nom utilisé par l'ancienne version
+        // ".encours": name used by the old version
         [unfinished, ".encours"].contains { name.hasSuffix($0) && date(String(name.dropLast($0.count))) != nil }
     }
 
-    /// Efface une sauvegarde. Un dossier copié en lecture seule bloquerait l'effacement : ses droits sont ouverts, dossiers seulement.
+    /// Deletes a backup. A folder copied as read-only would block it: its rights are opened, folders only.
     static func delete(_ path: String) throws {
         let files = FileManager.default
         if (try? files.removeItem(atPath: path)) != nil { return }
@@ -190,7 +190,7 @@ final class Backup {
         try files.removeItem(atPath: path)
     }
 
-    /// Lance rsync, sans interpréteur de commandes. Rend nil si tout est copié, sinon le problème.
+    /// Runs rsync, without a shell. Returns nil if everything is copied, otherwise the problem.
     private func launch(_ args: [String]) -> String? {
         let process = Process(), err = Pipe()
         process.executableURL = URL(fileURLWithPath: tool)
@@ -203,13 +203,13 @@ final class Backup {
         let text = String(decoding: err.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
         process.waitUntilExit()
         guardian.lock(); self.process = nil; guardian.unlock()
-        // 24 : un fichier a disparu pendant la copie, normal sur un Mac utilisé
+        // 24: a file vanished during the copy, normal on a Mac in use
         if process.terminationReason == .exit, [0, 24].contains(process.terminationStatus) { return nil }
         let lines = text.split(separator: "\n").suffix(3).joined(separator: "\n")
         return lines.isEmpty ? t("Copie interrompue.") : lines
     }
 
-    /// Arrête la copie en cours, quand l'app se ferme.
+    /// Stops the running copy, when the app closes.
     func stop() {
         guardian.lock(); defer { guardian.unlock() }
         process?.terminate()
@@ -217,7 +217,7 @@ final class Backup {
 
     // MARK: tri
 
-    /// Garde tout pendant 30 jours, puis la plus récente de chaque semaine. Au-delà de 90 % du disque, retire les plus anciennes.
+    /// Keeps everything for 30 days, then the latest of each week. Beyond 90% of the disk, removes the oldest ones.
     func prune(_ root: String) {
         guard var names = try? snapshots(root) else { return }
         func remove(_ name: String) -> Bool {
@@ -235,9 +235,9 @@ final class Backup {
         while names.count > 1, usage(root) > Self.maxUsage, remove(names[0]) {}
     }
 
-    // MARK: accès
+    // MARK: access
 
-    /// Dossiers à copier, ou disque, que macOS refuse à l'app. À la première lecture, macOS pose la question et attend la réponse.
+    /// Folders to copy, or disk, that macOS denies to the app. On the first read, macOS asks and waits for the answer.
     func blocked() -> [String] {
         func denied(_ path: String) -> Bool {
             if let dir = opendir(path) { closedir(dir); return false }

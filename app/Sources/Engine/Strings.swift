@@ -1,10 +1,10 @@
-// Textes : écrits en français dans le code, traduits ici en anglais.
+// Texts: written in French in the code, translated into English here.
 import Foundation
 
 let appID = "io.github.benjaminbusselet.core-backup"
 nonisolated(unsafe) var appLang = "fr"
 
-/// Texte dans la langue choisie ; %@ est remplacé par les valeurs données.
+/// Text in the chosen language; %@ is replaced by the given values.
 func t(_ french: String, _ values: String...) -> String {
     var parts = (appLang == "fr" ? french : english[french] ?? french).components(separatedBy: "%@")
     var result = parts.removeFirst()

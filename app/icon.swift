@@ -1,4 +1,4 @@
-// Dessine l'icône de l'app (1024 × 1024) : un disque et ses copies. Usage : icon <fichier.png>
+// Draws the app icon (1024 × 1024): a disk and its copies. Usage: icon <file.png>
 import AppKit
 
 let side = 1024
@@ -8,11 +8,11 @@ NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: image)
 func color(_ hex: Int) -> NSColor {
     NSColor(red: CGFloat(hex >> 16 & 255) / 255, green: CGFloat(hex >> 8 & 255) / 255, blue: CGFloat(hex & 255) / 255, alpha: 1)
 }
-// Fond arrondi, aux marges des icônes de macOS
+// Rounded background, with the margins of macOS icons
 let ground = NSBezierPath(roundedRect: NSRect(x: 100, y: 100, width: 824, height: 824), xRadius: 185, yRadius: 185)
 NSGradient(starting: color(0x0a6b52), ending: color(0x36c79a))!.draw(in: ground, angle: 90)
 ground.addClip()
-// Deux copies datées, en retrait derrière le disque
+// Two dated copies, set back behind the disk
 for (index, alpha) in [0.3, 0.55].enumerated() {
     color(0xffffff).withAlphaComponent(alpha).setFill()
     let inset = CGFloat(130 - index * 55)
