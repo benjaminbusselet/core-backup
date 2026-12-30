@@ -24,38 +24,38 @@ struct SettingsView: View {
     var body: some View {
         Form {
             Section {
-                LabeledContent(t("Accès aux dossiers")) {
+                LabeledContent(t("Folder access")) {
                     if blocked == nil { ProgressView().controlSize(.small) }
-                    else if blocked == [] { Label(t("Donné"), systemImage: "checkmark.circle.fill").foregroundStyle(.green) }
+                    else if blocked == [] { Label(t("Granted"), systemImage: "checkmark.circle.fill").foregroundStyle(.green) }
                     else {
-                        Button(t("Ouvrir Réglages Système")) {
+                        Button(t("Open System Settings")) {
                             NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders")!)
                         }
                     }
                 }
                 if let blocked, !blocked.isEmpty {
-                    Text(t("Accès refusé : %@", blocked.joined(separator: ", ")) + ". " + t("Dans la liste, ouvre Core-Backup et ajoute-les avec « + ».")).font(.callout).foregroundStyle(.orange)
+                    Text(t("Access denied: %@", blocked.joined(separator: ", ")) + ". " + t("In the list, open Core-Backup and add them with “+”.")).font(.callout).foregroundStyle(.orange)
                 }
             }
             Section {
-                Picker(t("Disque"), selection: $config.disk) {
-                    if config.disk.isEmpty { Text(t("Aucun")).tag("") }
+                Picker(t("Disk"), selection: $config.disk) {
+                    if config.disk.isEmpty { Text(t("None")).tag("") }
                     ForEach(volumes, id: \.id) { Text($0.name).tag($0.id) }
-                    if !config.disk.isEmpty, !volumes.contains(where: { $0.id == config.disk }) { Text(t("%@ (non branché)", config.diskName)).tag(config.disk) }
+                    if !config.disk.isEmpty, !volumes.contains(where: { $0.id == config.disk }) { Text(t("%@ (not connected)", config.diskName)).tag(config.disk) }
                 }
-                Text(t("Dossier sur le disque : %@", config.folder)).font(.callout).foregroundStyle(.secondary)
-                Text(t("Une copie a lieu au branchement du disque, puis chaque heure. Tout est gardé 30 jours, puis une sauvegarde par semaine."))
+                Text(t("Folder on the disk: %@", config.folder)).font(.callout).foregroundStyle(.secondary)
+                Text(t("A copy runs when the disk is plugged in, then every hour. Everything is kept for 30 days, then one backup per week."))
                     .font(.callout).foregroundStyle(.secondary)
             }
             Section {
-                Toggle(t("Ouvrir à l'ouverture de session"), isOn: $login)
-                Picker(t("Langue"), selection: $lang) { Text("Français").tag("fr"); Text("English").tag("en") }
+                Toggle(t("Open at login"), isOn: $login)
+                Picker(t("Language"), selection: $lang) { Text("Français").tag("fr"); Text("English").tag("en") }
             }
-            Section(t("Ce qui n'est pas copié")) {
-                Text(t("« - » exclut, « + » garde une exception. La première règle qui correspond gagne. « / » au début : à la racine de ton dossier personnel."))
+            Section(t("What is not copied")) {
+                Text(t("“-” excludes, “+” keeps an exception. The first matching rule wins. A leading “/” means the root of your home folder."))
                     .font(.callout).foregroundStyle(.secondary)
                 TextEditor(text: $rules).font(.system(.body, design: .monospaced)).frame(height: 180).autocorrectionDisabled()
-                HStack { Spacer(); Button(t("Enregistrer")) { save() }.disabled(rules == saved) }
+                HStack { Spacer(); Button(t("Save")) { save() }.disabled(rules == saved) }
             }
         }
         .formStyle(.grouped)

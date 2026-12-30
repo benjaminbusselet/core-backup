@@ -79,7 +79,7 @@ final class Backup {
     }
 
     /// When the app opens: a copy recorded as running was cut off (Mac shut down, app force-quit).
-    func recover() { if state.kind == .running { note(.failed, last: state.last, problem: t("Copie interrompue.")) } }
+    func recover() { if state.kind == .running { note(.failed, last: state.last, problem: t("Copy interrupted.")) } }
 
     // MARK: disks
 
@@ -138,7 +138,7 @@ final class Backup {
         // A copy without these folders would look complete: it is not started
         let blocked = blocked()
         if !blocked.isEmpty {
-            let problem = t("Accès refusé : %@", blocked.joined(separator: ", "))
+            let problem = t("Access denied: %@", blocked.joined(separator: ", "))
             note(.failed, last: last, problem: problem, blocked: blocked)
             return .failed(problem)
         }
@@ -206,7 +206,7 @@ final class Backup {
         // 24: a file vanished during the copy, normal on a Mac in use
         if process.terminationReason == .exit, [0, 24].contains(process.terminationStatus) { return nil }
         let lines = text.split(separator: "\n").suffix(3).joined(separator: "\n")
-        return lines.isEmpty ? t("Copie interrompue.") : lines
+        return lines.isEmpty ? t("Copy interrupted.") : lines
     }
 
     /// Stops the running copy, when the app closes.

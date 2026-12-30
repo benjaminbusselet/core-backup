@@ -87,7 +87,7 @@ func problems() {
     try! b.backup.setRules("- /Pictures/")
     check("denied folder: named, excluded one ignored", b.backup.blocked() == ["Documents"])
     let kept = b.names()
-    check("denied folder: no copy", b.backup.run() == .failed(t("Accès refusé : %@", "Documents")) && b.names() == kept && b.backup.state.blocked == ["Documents"])
+    check("denied folder: no copy", b.backup.run() == .failed(t("Access denied: %@", "Documents")) && b.names() == kept && b.backup.state.blocked == ["Documents"])
     chmod("\(b.path)/disk", 0)
     check("denied disk: named", b.backup.blocked() == ["Documents", "D"])
     for folder in ["disk", "home/Documents", "home/Pictures"] { chmod("\(b.path)/\(folder)", 0o755) }
@@ -156,11 +156,11 @@ func texts(_ root: String) {
         let found = try! NSRegularExpression(pattern: #"\bt\("((?:[^"\\]|\\.)*)""#).matches(in: code, range: NSRange(code.startIndex..., in: code))
         keys += found.map { String(code[Range($0.range(at: 1), in: code)!]) }
     }
-    let missing = Set(keys).subtracting(english.keys), unused = Set(english.keys).subtracting(keys)
+    let missing = Set(keys).subtracting(french.keys), unused = Set(french.keys).subtracting(keys)
     check("every text has its translation \(missing)", !keys.isEmpty && missing.isEmpty)
     check("no useless translation \(unused)", unused.isEmpty)
     func count(_ text: String) -> Int { text.components(separatedBy: "%@").count }
-    check("same number of values in each language", english.allSatisfy { count($0.key) == count($0.value) })
+    check("same number of values in each language", french.allSatisfy { count($0.key) == count($0.value) })
 }
 
 copy(); problems(); pruning(); texts(CommandLine.arguments[1])

@@ -75,21 +75,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
         refresh()
         // A failure repeated every hour is reported only once
         if new.kind == .done, old.kind == .running {
-            notify("done", t("Sauvegarde terminée"), t("Tes fichiers sont copiés sur %@.", backup.config.diskName))
+            notify("done", t("Backup done"), t("Your files are copied to %@.", backup.config.diskName))
         } else if new.kind == .failed, UserDefaults.standard.string(forKey: "failure") != new.problem {
-            notify("failed", t("Sauvegarde échouée"), new.problem)
+            notify("failed", t("Backup failed"), new.problem)
             if new.blocked != nil { openSettings() }
         }
         if new.kind != .running { UserDefaults.standard.set(new.kind == .failed ? new.problem : nil, forKey: "failure") }
     }
 
     var summary: String {
-        if backup.config.disk.isEmpty { return t("Choisis un disque dans les réglages") }
+        if backup.config.disk.isEmpty { return t("Choose a disk in Settings") }
         switch state.kind {
-        case .running: return t("Sauvegarde en cours…")
-        case .failed: return state.blocked == nil ? t("La dernière sauvegarde a échoué") : state.problem
-        case .done where state.last != nil: return t("Dernière sauvegarde : %@", text(state.last!))
-        default: return t("Aucune sauvegarde connue")
+        case .running: return t("Backing up…")
+        case .failed: return state.blocked == nil ? t("The last backup failed") : state.problem
+        case .done where state.last != nil: return t("Last backup: %@", text(state.last!))
+        default: return t("No known backup")
         }
     }
 
@@ -121,8 +121,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
         let previous = UserDefaults.standard.object(forKey: "reminder") as? Date ?? .distantPast
         guard days ?? reminderDays >= reminderDays, Date().timeIntervalSince(previous) >= Backup.day else { return }
         UserDefaults.standard.set(Date(), forKey: "reminder")
-        notify("reminder", t("Pense à sauvegarder"), days.map { t("Dernière sauvegarde il y a %@ jours. Branche le disque %@.", String($0), config.diskName) }
-               ?? t("Aucune sauvegarde connue. Branche le disque %@.", config.diskName))
+        notify("reminder", t("Time to back up"), days.map { t("Last backup %@ days ago. Plug in the disk %@.", String($0), config.diskName) }
+               ?? t("No known backup. Plug in the disk %@.", config.diskName))
     }
 
     func notify(_ id: String, _ title: String, _ body: String) {
@@ -146,14 +146,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
         }
         let config = backup.config, connected = backup.isConnected
         line(summary)
-        if state.kind != .done, let last = state.last { line(t("Dernière sauvegarde : %@", text(last))) }
-        if !config.disk.isEmpty, !connected { line(t("Disque %@ non branché", config.diskName)) }
+        if state.kind != .done, let last = state.last { line(t("Last backup: %@", text(last))) }
+        if !config.disk.isEmpty, !connected { line(t("Disk %@ not connected", config.diskName)) }
         menu.addItem(.separator())
-        line(t("Sauvegarder maintenant"), #selector(backUp), connected && state.kind != .running)
-        line(t("Ouvrir les sauvegardes"), #selector(openBackups), connected)
+        line(t("Back Up Now"), #selector(backUp), connected && state.kind != .running)
+        line(t("Open Backups"), #selector(openBackups), connected)
         menu.addItem(.separator())
-        line(t("Réglages…"), #selector(openSettings), true, key: ",")
-        line(t("Quitter Core-Backup"), #selector(quit), true, key: "q")
+        line(t("Settings…"), #selector(openSettings), true, key: ",")
+        line(t("Quit Core-Backup"), #selector(quit), true, key: "q")
     }
 
     @objc func backUp() { start(force: true) }
@@ -166,7 +166,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
             new.isReleasedWhenClosed = false
             window = new
         }
-        window?.title = t("Réglages de Core-Backup")
+        window?.title = t("Core-Backup Settings")
         window?.contentView = NSHostingView(rootView: SettingsView(backup: backup) { [weak self] in self?.refresh(); self?.start() })
         window?.setContentSize(window?.contentView?.fittingSize ?? NSSize(width: 520, height: 600))
         if window?.isVisible != true { window?.center() }
